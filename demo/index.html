@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="am">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meskerem picker demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&family=Noto+Serif+Ethiopic&display=swap" />
+    <style>
+      body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #e9e7e1; color: #17181c; }
+      main { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; padding: 48px 24px; }
+      figure { margin: 0; display: grid; gap: 12px; justify-items: center; }
+      figcaption { font-size: 13px; color: #555; }
+      .dark { background: #0d0e12; padding: 28px; border-radius: 20px; }
+    </style>
+    <script type="module" src="/src/picker/index.ts"></script>
+  </head>
+  <body>
+    <main>
+      <figure><meskerem-calendar theme="light"></meskerem-calendar><figcaption>Modern Ethiopic · light</figcaption></figure>
+      <figure class="dark"><meskerem-calendar theme="dark"></meskerem-calendar><figcaption style="color:#aaa">Modern Ethiopic · dark</figcaption></figure>
+      <figure><meskerem-calendar theme="manuscript"></meskerem-calendar><figcaption>Manuscript</figcaption></figure>
+      <figure><meskerem-calendar theme="light" locale="en"></meskerem-calendar><figcaption>English</figcaption></figure>
+    </main>
+  </body>
+</html>
