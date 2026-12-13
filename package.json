@@ -1,0 +1,36 @@
+{
+  "name": "meskerem",
+  "version": "0.0.0",
+  "description": "Ethiopian calendar toolkit: dates, Ge'ez numerals, Ethiopian time, holidays, and an accessible date picker.",
+  "type": "module",
+  "sideEffects": [
+    "./dist/picker.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./picker": {
+      "types": "./dist/picker.d.ts",
+      "import": "./dist/picker.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
