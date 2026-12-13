@@ -1,5 +1,7 @@
 import {
+  addDays,
   addMonths,
+  addYears,
   compare,
   daysInMonth,
   diffDays,
@@ -52,11 +54,16 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 
 /** `<meskerem-calendar>`: an Ethiopian month grid with the Gregorian dates alongside. */
 export class MeskeremCalendar extends HTMLElement {
+  static formAssociated = true;
   static observedAttributes = ['value', 'min', 'max', 'locale', 'numerals', 'week-start', 'show-gregorian', 'holidays', 'theme', 'disabled'];
 
   protected root: ShadowRoot;
   protected view: { year: number; month: number } | null = null;
   protected primary: Primary = 'ethiopian';
+  /** The day that keeps keyboard focus while moving around. */
+  protected focusDate: EthiopianDate | null = null;
+  protected internals: ElementInternals;
+  private formDisabled = false;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
@@ -64,7 +71,9 @@ export class MeskeremCalendar extends HTMLElement {
     this.root = this.attachShadow({ mode: 'open', delegatesFocus: false });
     if (sheet) this.root.adoptedStyleSheets = [sheet];
     else this.root.innerHTML = `<style>${css}</style>`;
+    this.internals = this.attachInternals();
     this.root.addEventListener('click', (e) => this.onClick(e));
+    this.root.addEventListener('keydown', (e) => this.onKey(e as KeyboardEvent));
   }
 
   connectedCallback() {
@@ -78,7 +87,11 @@ export class MeskeremCalendar extends HTMLElement {
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return;
-    if (name === 'value') this.view = null; // show the month of the new value
+    if (name === 'value') {
+      this.view = null; // show the month of the new value
+      this.focusDate = null;
+      this.internals.setFormValue(this.value || null);
+    }
     if (this.isConnected) this.render();
   }
 
@@ -121,10 +134,13 @@ export class MeskeremCalendar extends HTMLElement {
     const g = fromIso(this.getAttribute(name));
     return g ? toEthiopian(g) : null;
   }
-  protected isDisabled(e: EthiopianDate): boolean {
+  protected outOfRange(e: EthiopianDate): boolean {
     const min = this.bound('min');
     const max = this.bound('max');
-    return this.hasAttribute('disabled') || (!!min && compare(e, min) < 0) || (!!max && compare(e, max) > 0);
+    return (!!min && compare(e, min) < 0) || (!!max && compare(e, max) > 0);
+  }
+  protected isDisabled(e: EthiopianDate): boolean {
+    return this.hasAttribute('disabled') || this.formDisabled || this.outOfRange(e);
   }
   protected num(n: number): string {
     return this.numerals === 'geez' ? toGeez(n) : String(n);
@@ -224,7 +240,7 @@ export class MeskeremCalendar extends HTMLElement {
 
   /** The day that gets tabindex=0: the selected day, else today, else the 1st, if they are in this month. */
   protected focusTarget(year: number, month: number, _length: number, today: EthiopianDate, selected: EthiopianDate | null): number {
-    for (const d of [selected, today]) if (d && d.year === year && d.month === month) return d.day;
+    for (const d of [this.focusDate, selected, today]) if (d && d.year === year && d.month === month) return d.day;
     return 1;
   }
 
@@ -250,10 +266,71 @@ export class MeskeremCalendar extends HTMLElement {
     footer.innerHTML = `<span>${left}</span>${right ? `<span class="next">${right}</span>` : ''}`;
   }
 
+  // ── Interaction ──
+
+  /** Selects a day, as a click or Enter would. Ignored for disabled days. */
+  select(e: EthiopianDate) {
+    if (this.isDisabled(e)) return;
+    this.value = isoOf(toGregorian(e));
+    this.focusDate = e;
+    this.render();
+    this.focusDay(e);
+    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  }
+
+  protected focusDay(e: EthiopianDate) {
+    this.root.querySelector<HTMLButtonElement>(`button[data-date="${key(e)}"]`)?.focus();
+  }
+
+  protected moveFocus(to: EthiopianDate) {
+    if (this.outOfRange(to)) return;
+    this.focusDate = to;
+    this.view = { year: to.year, month: to.month };
+    this.render();
+    this.focusDay(to);
+  }
+
+  protected onKey(event: KeyboardEvent) {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-date]');
+    if (!button) return;
+    const [year, month, day] = button.dataset.date!.split('-').map(Number) as [number, number, number];
+    const from = { year, month, day };
+    const column = (weekday(from) - this.weekStart + 7) % 7;
+    const last = daysInMonth(year, month);
+    const step = (months: number) => (event.shiftKey ? addYears(from, months) : addMonths(from, months));
+    const moves: Record<string, () => EthiopianDate> = {
+      ArrowRight: () => addDays(from, 1),
+      ArrowLeft: () => addDays(from, -1),
+      ArrowDown: () => addDays(from, 7),
+      ArrowUp: () => addDays(from, -7),
+      PageDown: () => step(1),
+      PageUp: () => step(-1),
+      // The ends of the week row, without leaving the month shown
+      Home: () => ({ year, month, day: Math.max(1, day - column) }),
+      End: () => ({ year, month, day: Math.min(last, day + 6 - column) }),
+    };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    this.moveFocus(move());
+  }
+
+  formResetCallback() {
+    this.value = '';
+  }
+
+  formDisabledCallback(disabled: boolean) {
+    this.formDisabled = disabled;
+    if (this.isConnected) this.render();
+  }
+
   protected onClick(event: Event) {
     const target = (event.target as Element).closest('button');
     if (!target) return;
-    if (target.dataset.step) this.showMonth(Number(target.dataset.step));
+    if (target.dataset.date) {
+      const [year, month, day] = target.dataset.date.split('-').map(Number) as [number, number, number];
+      this.select({ year, month, day });
+    } else if (target.dataset.step) this.showMonth(Number(target.dataset.step));
     else if (target.dataset.primary) {
       this.primary = target.dataset.primary as Primary;
       this.render();
