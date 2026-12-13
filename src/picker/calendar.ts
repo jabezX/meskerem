@@ -278,6 +278,11 @@ export class MeskeremCalendar extends HTMLElement {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
+  /** Moves keyboard focus to the day in the tab order (the selected day, else today, else the 1st). */
+  focusActive() {
+    this.root.querySelector<HTMLButtonElement>('button[data-date][tabindex="0"]')?.focus();
+  }
+
   protected focusDay(e: EthiopianDate) {
     this.root.querySelector<HTMLButtonElement>(`button[data-date="${key(e)}"]`)?.focus();
   }

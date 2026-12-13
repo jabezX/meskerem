@@ -16,6 +16,11 @@
     <script type="module" src="/src/picker/index.ts"></script>
   </head>
   <body>
+    <section style="display:flex;gap:32px;justify-content:center;flex-wrap:wrap;padding:40px 24px 0">
+      <figure><meskerem-date-picker theme="light" value="2026-12-13"></meskerem-date-picker><figcaption>Date field</figcaption></figure>
+      <figure><meskerem-date-picker theme="light" locale="en" required></meskerem-date-picker><figcaption>Empty, English</figcaption></figure>
+      <figure><meskerem-date-picker theme="manuscript" value="2027-01-07"></meskerem-date-picker><figcaption>Manuscript</figcaption></figure>
+    </section>
     <main>
       <figure><meskerem-calendar theme="light"></meskerem-calendar><figcaption>Modern Ethiopic · light</figcaption></figure>
       <figure class="dark"><meskerem-calendar theme="dark"></meskerem-calendar><figcaption style="color:#aaa">Modern Ethiopic · dark</figcaption></figure>
