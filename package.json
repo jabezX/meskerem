@@ -1,6 +1,6 @@
 {
   "name": "meskerem",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Ethiopian calendar toolkit: dates, Ge'ez numerals, Ethiopian time, holidays, and an accessible date picker.",
   "type": "module",
   "sideEffects": [
@@ -26,7 +26,9 @@
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "size": "node scripts/size.mjs",
+    "prepublishOnly": "npm run build && npm test && npm run size"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "^5.1.2",
@@ -35,5 +37,25 @@
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "ethiopian",
+    "calendar",
+    "ethiopic",
+    "geez",
+    "amharic",
+    "date-picker",
+    "web-components",
+    "bahire-hasab",
+    "holidays"
+  ],
+  "author": "Yabets",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jabezX/meskerem.git"
+  },
+  "homepage": "https://jabezx.github.io/meskerem/",
+  "bugs": {
+    "url": "https://github.com/jabezX/meskerem/issues"
   }
 }
