@@ -86,7 +86,16 @@ export class MeskeremDatePicker extends HTMLElement {
     this.panel = this.root.querySelector('[popover]')!;
     this.calendar = this.root.querySelector('meskerem-calendar')!;
 
-    this.button.addEventListener('click', () => this.toggle());
+    // A click on the button first light-dismisses an open popover; remember it was open so the click closes it.
+    let openAtPress = false;
+    this.button.addEventListener('pointerdown', () => (openAtPress = this.panel.matches(':popover-open')));
+    this.button.addEventListener('click', () => {
+      const wasOpen = openAtPress || this.panel.matches(':popover-open');
+      openAtPress = false;
+      if (wasOpen) {
+        if (this.panel.matches(':popover-open')) this.panel.hidePopover();
+      } else this.toggle(true);
+    });
     this.input.addEventListener('change', () => this.commit());
     this.input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.commit();
@@ -193,7 +202,9 @@ export class MeskeremDatePicker extends HTMLElement {
     this.button.setAttribute('aria-expanded', String(open));
     if (!open) {
       const active = this.root.activeElement;
-      if (!active || this.panel.contains(active)) this.button.focus();
+      // Back to the button only if focus was in the calendar or got lost, not when the person clicked elsewhere
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (active ? this.panel.contains(active) : lost) this.button.focus();
     }
   }
 

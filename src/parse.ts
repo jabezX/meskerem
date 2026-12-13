@@ -4,7 +4,7 @@ import { LOCALES } from './locale';
 
 const ERA_AND_FILLER = /ዓ\.ም\.?|E\.C\.?|ቀን/gi;
 const GEEZ_DIGITS = /[\u1369-\u137C]+/g;
-const NUMERIC = /^(\d{1,2})\s*([/.-])\s*(\d{1,2})\s*\2\s*(\d{1,4})$/;
+const NUMERIC = /^(\d{1,2})\s*([/.-])\s*(\d{1,2})\s*\2\s*(\d{4})$/; // a short year (19) is too ambiguous to guess
 
 const monthIndex = new Map<string, number>();
 const weekdays = new Set<string>();
@@ -37,7 +37,7 @@ export function parse(text: string): EthiopianDate | null {
   if (m === 2 || m < 0) return null;
   const month = monthIndex.get(tokens[m]!.toLowerCase())!;
   const [day, year] = m === 0 ? [tokens[1], tokens[2]] : [tokens[0], tokens[2]];
-  if (!/^\d+$/.test(day!) || !/^\d+$/.test(year!)) return null;
+  if (!/^\d{1,2}$/.test(day!) || !/^\d{4}$/.test(year!)) return null;
   return check(Number(year), month, Number(day));
 }
 

@@ -68,3 +68,10 @@ test('parse reads back everything format writes', () => {
     for (const d of [t, pagume]) expect(parse(format(d, { locale, style, numerals }))).toEqual(d);
   }
 });
+
+test('parse wants a four-digit year', () => {
+  expect(parse('4/4/19')).toBeNull();
+  expect(parse('Tahsas 4, 19')).toBeNull();
+  expect(parse('1/1/0')).toBeNull();
+  expect(parse('፬/፬/፲፱')).toBeNull();
+});

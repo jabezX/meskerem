@@ -85,3 +85,25 @@ test('disabled', () => {
   expect(el.value).toBe('');
   expect(days(el).every((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true);
 });
+
+test('a min after today: the keyboard still reaches the first allowed day', async () => {
+  const el = mount('<meskerem-calendar min="2027-01-20"></meskerem-calendar>'); // Tir 12
+  expect(await press(el, '2019-4-4', '{ArrowRight}')).toBe('2019-5-12');
+  await userEvent.keyboard('{Enter}');
+  expect(el.value).toBe('2027-01-20');
+  const other = mount('<meskerem-calendar min="2027-01-20"></meskerem-calendar>');
+  shadow(other).querySelector<HTMLButtonElement>('[data-step="1"]')!.click();
+  expect(days(other).filter((b) => b.tabIndex === 0).map((b) => b.dataset.date)).toEqual(['2019-5-12']);
+});
+
+test('the month buttons and the switch keep focus when pressed', async () => {
+  const el = mount('<meskerem-calendar></meskerem-calendar>');
+  shadow(el).querySelector<HTMLButtonElement>('[data-step="1"]')!.focus();
+  await userEvent.keyboard('{Enter}{Enter}');
+  expect(days(el)).toHaveLength(30);
+  expect(day(el, '2019-6-1')).toBeTruthy(); // Yekatit
+  expect((shadow(el).activeElement as HTMLElement).dataset.step).toBe('1');
+  shadow(el).querySelector<HTMLButtonElement>('[data-primary="gregorian"]')!.focus();
+  await userEvent.keyboard('{Enter}');
+  expect((shadow(el).activeElement as HTMLElement).dataset.primary).toBe('gregorian');
+});

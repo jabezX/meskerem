@@ -96,3 +96,22 @@ test('no accessibility violations with the calendar open', async () => {
   parts(el).button.click();
   await expectNoAxeViolations(el);
 });
+
+test('the calendar button closes the popover it opened', async () => {
+  const el = mount<MeskeremDatePicker>('<meskerem-date-picker></meskerem-date-picker>');
+  await userEvent.click(parts(el).button);
+  expect(isOpen(el)).toBe(true);
+  await userEvent.click(parts(el).button);
+  expect(isOpen(el)).toBe(false);
+});
+
+test('clicking another field while the calendar is open leaves focus there', async () => {
+  document.body.innerHTML = '<input id="other"><br><meskerem-date-picker></meskerem-date-picker>';
+  const el = document.querySelector('meskerem-date-picker')!;
+  const other = document.querySelector<HTMLInputElement>('#other')!;
+  await userEvent.click(parts(el).button);
+  await userEvent.click(other);
+  await userEvent.keyboard('abc');
+  expect(isOpen(el)).toBe(false);
+  expect(other.value).toBe('abc');
+});

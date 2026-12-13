@@ -240,8 +240,20 @@ export class MeskeremCalendar extends HTMLElement {
 
   /** The day that gets tabindex=0: the selected day, else today, else the 1st, if they are in this month. */
   protected focusTarget(year: number, month: number, _length: number, today: EthiopianDate, selected: EthiopianDate | null): number {
-    for (const d of [this.focusDate, selected, today]) if (d && d.year === year && d.month === month) return d.day;
-    return 1;
+    let day = 1;
+    for (const d of [this.focusDate, selected, today]) if (d && d.year === year && d.month === month) { day = d.day; break; }
+    // Prefer an allowed day, so keyboard users never start stuck on a disabled one
+    const allowed = this.clamp({ year, month, day });
+    return allowed.year === year && allowed.month === month ? allowed.day : day;
+  }
+
+  /** The date moved inside min..max. */
+  protected clamp(e: EthiopianDate): EthiopianDate {
+    const min = this.bound('min');
+    const max = this.bound('max');
+    if (min && compare(e, min) < 0) return min;
+    if (max && compare(e, max) > 0) return max;
+    return e;
   }
 
   protected renderFooter() {
@@ -287,8 +299,9 @@ export class MeskeremCalendar extends HTMLElement {
     this.root.querySelector<HTMLButtonElement>(`button[data-date="${key(e)}"]`)?.focus();
   }
 
-  protected moveFocus(to: EthiopianDate) {
-    if (this.outOfRange(to)) return;
+  protected moveFocus(target: EthiopianDate) {
+    // Moves stop at min/max; from a day outside them, any move goes to the nearest allowed day.
+    const to = this.clamp(target);
     this.focusDate = to;
     this.view = { year: to.year, month: to.month };
     this.render();
@@ -335,10 +348,13 @@ export class MeskeremCalendar extends HTMLElement {
     if (target.dataset.date) {
       const [year, month, day] = target.dataset.date.split('-').map(Number) as [number, number, number];
       this.select({ year, month, day });
-    } else if (target.dataset.step) this.showMonth(Number(target.dataset.step));
-    else if (target.dataset.primary) {
+    } else if (target.dataset.step) {
+      this.showMonth(Number(target.dataset.step));
+      this.root.querySelector<HTMLButtonElement>(`[data-step="${target.dataset.step}"]`)?.focus();
+    } else if (target.dataset.primary) {
       this.primary = target.dataset.primary as Primary;
       this.render();
+      this.root.querySelector<HTMLButtonElement>(`[data-primary="${this.primary}"]`)?.focus();
     }
   }
 }
