@@ -1,0 +1,114 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Holidays" description="Ethiopian holidays and fasts for any year, worked out with Bahire Hasab.">
+  <header class="page-head">
+    <p class="eyebrow">Holidays</p>
+    <h1>Holidays and fasts</h1>
+    <p>Fixed feasts, the moving feasts of the Orthodox year worked out with Bahire Hasab, and Muslim holidays from the tabular Islamic calendar.</p>
+  </header>
+
+  <div class="bar card">
+    <div class="year">
+      <button class="btn icon" type="button" id="prev" aria-label="Previous year">‹</button>
+      <label class="sr" for="year">Ethiopian year</label>
+      <input id="year" type="number" min="1" max="9999" inputmode="numeric" />
+      <button class="btn icon" type="button" id="next" aria-label="Next year">›</button>
+      <span class="muted span" id="span"></span>
+    </div>
+    <div class="opts">
+      <label class="check"><input type="checkbox" id="fasts" /> Fasts</label>
+      <label class="check"><input type="checkbox" id="public" /> Days off only</label>
+    </div>
+  </div>
+
+  <div class="table-wrap card">
+    <table>
+      <caption class="sr" id="caption"></caption>
+      <thead>
+        <tr><th scope="col">Ethiopian</th><th scope="col">Gregorian</th><th scope="col">Holiday</th><th scope="col"><span class="sr">Kind</span></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="faint note">* Estimated. Muslim holidays follow the sighting of the moon and can fall a day either side.</p>
+</Base>
+
+<script>
+  import { holidays, format, today, type Holiday } from 'meskerem';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const year = $<HTMLInputElement>('year');
+  const fasts = $<HTMLInputElement>('fasts');
+  const onlyPublic = $<HTMLInputElement>('public');
+  const gregorian = (h: Holiday['gregorian']) =>
+    new Date(h.year, h.month - 1, h.day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+  function render() {
+    const y = Number(year.value);
+    if (!(y >= 1 && y <= 9999)) return;
+    const list = holidays(y, { fasts: fasts.checked, ...(onlyPublic.checked ? { public: true } : {}) });
+    $('span').textContent = `September ${y + 7} – September ${y + 8}`;
+    $('caption').textContent = `Holidays in ${y} E.C.`;
+    $('rows').replaceChildren(
+      ...list.map((h) => {
+        const tr = document.createElement('tr');
+        if (h.type === 'fast') tr.className = 'fast';
+        const until = h.end ? ` – ${format(h.end, { locale: 'en' })}` : '';
+        tr.innerHTML =
+          `<td><span lang="am">${format(h.date)}</span><span class="muted en">${format(h.date, { locale: 'en' })}${until}</span></td>` +
+          `<td>${gregorian(h.gregorian)}</td>` +
+          `<td><span lang="am" class="am">${h.name.am}</span><span class="en">${h.name.en}${h.estimated ? ' *' : ''}</span></td>` +
+          `<td class="kind"><span class="tag ${h.public ? 'pub' : ''}">${h.type === 'fast' ? 'Fast' : h.public ? 'Day off' : 'Feast'}</span></td>`;
+        return tr;
+      }),
+    );
+    const url = new URL(location.href);
+    url.searchParams.set('year', String(y));
+    history.replaceState(null, '', url);
+  }
+
+  const fromUrl = Number(new URLSearchParams(location.search).get('year'));
+  year.value = String(fromUrl >= 1 && fromUrl <= 9999 ? fromUrl : today().year);
+  year.addEventListener('input', render);
+  fasts.addEventListener('change', render);
+  onlyPublic.addEventListener('change', render);
+  $('prev').addEventListener('click', () => { year.value = String(Number(year.value) - 1); render(); });
+  $('next').addEventListener('click', () => { year.value = String(Number(year.value) + 1); render(); });
+  render();
+</script>
+
+<style>
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; margin-bottom: 16px; }
+  .year { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .year input { width: 96px; text-align: center; font-weight: 600; font-size: 1.1rem; }
+  .icon { width: 44px; padding: 0; font-size: 1.3rem; }
+  .span { margin-left: 8px; font-size: 0.9rem; }
+  .opts { display: flex; gap: 24px; }
+  .table-wrap { padding: 8px 0; overflow-x: auto; }
+  @media (max-width: 640px) { .table-wrap { padding: 0; overflow: hidden; } }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); padding: 12px 20px; }
+  :global(td) { padding: 14px 20px; border-top: 1px solid var(--border); vertical-align: top; }
+  :global(td .en) { display: block; font-size: 0.88rem; }
+  :global(td .am) { display: block; font-weight: 600; }
+  :global(tr.fast td) { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+  :global(.kind) { text-align: right; }
+  :global(.tag.pub) { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-text); }
+  .note { margin-top: 14px; font-size: 0.88rem; }
+  @media (max-width: 640px) {
+    /* Each holiday becomes a card: name and kind on top, both dates below */
+    table, tbody { display: block; }
+    thead { display: none; }
+    :global(tbody tr) { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px 16px; border-top: 1px solid var(--border); }
+    :global(tbody tr:first-child) { border-top: 0; }
+    :global(tbody td) { padding: 0; border: 0; background: none !important; }
+    :global(td:nth-child(3)) { grid-row: 1; grid-column: 1; }
+    :global(td:nth-child(4)) { grid-row: 1; grid-column: 2; }
+    :global(td:nth-child(1)) { grid-column: 1 / -1; font-size: 0.9rem; }
+    :global(td:nth-child(1) .en) { display: none; }
+    :global(td:nth-child(2)) { grid-column: 1 / -1; font-size: 0.85rem; color: var(--muted); }
+    :global(tr.fast) { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+    .span { display: block; width: 100%; margin: 4px 0 0; }
+  }
+</style>

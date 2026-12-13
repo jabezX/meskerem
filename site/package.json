@@ -1,0 +1,17 @@
+{
+  "name": "meskerem-site",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "astro": "^7.5.1",
+    "meskerem": "file:.."
+  },
+  "private": true
+}

@@ -1,0 +1,178 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = 'The Ethiopian calendar for the web: dates, Ge\'ez numerals, Ethiopian time, holidays and an accessible date picker.' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const path = Astro.url.pathname;
+const NAV = [
+  ['today/', 'Today'],
+  ['convert/', 'Convert'],
+  ['holidays/', 'Holidays'],
+  ['playground/', 'Playground'],
+  ['api/', 'API'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title === 'Meskerem' ? 'Meskerem · the Ethiopian calendar for the web' : `${title} · Meskerem`}</title>
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Noto+Serif+Ethiopic:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href={base}>
+        <span class="mark" aria-hidden="true">መ</span>
+        <span>Meskerem</span>
+      </a>
+      <nav aria-label="Main">
+        {NAV.map(([href, label]) => (
+          <a href={base + href} aria-current={path.startsWith(base + href) ? 'page' : undefined}>{label}</a>
+        ))}
+        <a class="gh" href="https://github.com/jabezX/meskerem">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="foot">
+      <span>Meskerem · <span lang="am">መስከረም</span></span>
+      <span>MIT licence · <a href="https://github.com/jabezX/meskerem">GitHub</a> · <a href="https://www.npmjs.com/package/meskerem">npm</a></span>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #f4f2ec;
+    --paper: #fbfaf7;
+    --surface: #f0eee8;
+    --text: #17181c;
+    --muted: #55565e;
+    --faint: #66676f;
+    --accent: #f0a43a;
+    --accent-text: #9a5500;
+    --border: #e2dfd6;
+    --rubric: #8b2a1a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.06);
+    --sans: Inter, 'Noto Sans Ethiopic', system-ui, sans-serif;
+    --ethiopic: 'Noto Sans Ethiopic', Nyala, Ebrima, system-ui, sans-serif;
+    --serif: 'Noto Serif Ethiopic', 'Abyssinica SIL', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1014;
+      --paper: #15161b;
+      --surface: #1d1e25;
+      --text: #ececef;
+      --muted: #a6a7ae;
+      --faint: #8a8b93;
+      --accent-text: #f0a43a;
+      --border: #26272f;
+      --rubric: #e08a74;
+      --shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+      color-scheme: dark;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px 96px; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
+  [lang='am'] { font-family: var(--ethiopic); }
+  h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 700; }
+  h2 { font-size: 1.6rem; font-weight: 650; }
+  h3 { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  code, pre, kbd { font-family: var(--mono); font-size: 0.88em; }
+  :not(pre) > code { background: var(--surface); padding: 0.1em 0.4em; border-radius: 6px; }
+  pre {
+    margin: 0; padding: 18px 20px; overflow-x: auto; line-height: 1.65;
+    background: #17181c; color: #ececef; border-radius: 14px;
+  }
+  pre .c { color: #8a8b93; }
+  pre .o { color: #f0a43a; }
+
+  .page-head { padding: 64px 0 40px; display: grid; gap: 14px; max-width: 720px; }
+  .page-head p { color: var(--muted); font-size: 1.1rem; }
+  .eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); }
+  .card {
+    background: var(--paper); border: 1px solid var(--border); border-radius: 20px; padding: 28px;
+    box-shadow: var(--shadow);
+  }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+  .ethiopic { font-family: var(--ethiopic); }
+  .serif { font-family: var(--serif); }
+
+  .field { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+  input, select, button { font: inherit; color: inherit; }
+  input:not([type='checkbox']), select {
+    height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--paper); font-size: 15px; color: var(--text); min-width: 0;
+  }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent-text); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px;
+    border-radius: 12px; border: 1px solid var(--border); background: var(--paper); font-weight: 500;
+    text-decoration: none; cursor: pointer;
+  }
+  .btn:hover { background: var(--surface); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #15161b; }
+  .btn.primary:hover { filter: brightness(0.96); }
+  .tag {
+    display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+    background: var(--surface); color: var(--muted); white-space: nowrap;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .top {
+    width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.05rem; text-decoration: none; }
+  .mark {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent); color: #15161b; font: 600 19px var(--ethiopic);
+  }
+  .top nav { display: flex; gap: 2px; flex-wrap: wrap; }
+  .top nav a { padding: 6px 12px; border-radius: 9px; text-decoration: none; color: var(--muted); font-size: 0.95rem; }
+  .top nav a:hover { background: var(--surface); color: var(--text); }
+  .top nav a[aria-current='page'] { color: var(--text); background: var(--paper); box-shadow: inset 0 0 0 1px var(--border); }
+  .foot {
+    width: 100%; max-width: 1120px; margin: 0 auto; padding: 28px 24px 40px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--faint); font-size: 0.9rem;
+  }
+  @media (max-width: 640px) {
+    main { padding: 0 16px 64px; }
+    .top { padding: 14px 16px; }
+    .top nav { width: 100%; margin: 0 -12px; }
+    .top nav a { padding: 6px 10px; }
+    .page-head { padding: 36px 0 28px; }
+    .card { padding: 20px; border-radius: 16px; }
+  }
+</style>

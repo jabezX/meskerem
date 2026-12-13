@@ -1,0 +1,116 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Today in Ethiopia" description="Today's Ethiopian date, the time on the Ethiopian clock, and the next holiday.">
+  <header class="page-head">
+    <p class="eyebrow">Today in Ethiopia</p>
+    <h1 class="date" lang="am" id="am">&nbsp;</h1>
+    <p class="sub"><span id="en"></span> · <span id="greg"></span></p>
+    <p class="geez serif" lang="am" id="geez"></p>
+  </header>
+
+  <div class="grid">
+    <section class="card clock" aria-labelledby="clock-h">
+      <h2 id="clock-h" class="label">Time in Addis Ababa</h2>
+      <p class="big" lang="am" id="time-am">&nbsp;</p>
+      <p class="muted"><span id="time-en"></span> · <span id="time-24"></span></p>
+      <p class="faint note">The Ethiopian clock starts at dawn: 7 in the morning is 1 o'clock, and the day turns at sunset.</p>
+    </section>
+
+    <section class="card next" aria-labelledby="next-h">
+      <h2 id="next-h" class="label">Next public holiday</h2>
+      <p class="count"><span class="big" id="days">&nbsp;</span> <span class="muted" id="days-unit"></span></p>
+      <p class="name"><span lang="am" id="next-am"></span></p>
+      <p class="muted"><span id="next-en"></span> · <span id="next-date"></span></p>
+    </section>
+
+    <section class="card cal" aria-label="This month">
+      <meskerem-calendar holidays="all"></meskerem-calendar>
+    </section>
+
+    <section class="card month" aria-labelledby="month-h">
+      <h2 id="month-h" class="label">This month: <span lang="am" id="month-name"></span></h2>
+      <ul id="month-list"></ul>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import 'meskerem/picker';
+  import { today, format, formatTime, toGregorian, nextHoliday, holidaysIn, diffDays, monthName } from 'meskerem';
+
+  const ZONE = 'Africa/Addis_Ababa';
+  const $ = (id: string) => document.getElementById(id)!;
+
+  function addisTime() {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+    const get = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+    return { hours: get('hour'), minutes: get('minute') };
+  }
+
+  function render() {
+    const now = today({ timeZone: ZONE });
+    const g = toGregorian(now);
+    $('am').textContent = format(now, { style: 'full' });
+    $('en').textContent = format(now, { locale: 'en', style: 'full' });
+    $('greg').textContent = new Date(g.year, g.month - 1, g.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('geez').textContent = format(now, { style: 'long', numerals: 'geez' });
+
+    const t = addisTime();
+    $('time-am').textContent = formatTime(t);
+    $('time-en').textContent = formatTime(t, { locale: 'en' });
+    $('time-24').textContent = `${String(t.hours).padStart(2, '0')}:${String(t.minutes).padStart(2, '0')} EAT`;
+
+    const next = nextHoliday(now);
+    const days = diffDays(now, next.date);
+    $('days').textContent = days === 0 ? 'Today' : String(days);
+    $('days-unit').textContent = days === 0 ? '' : days === 1 ? 'day to go' : 'days to go';
+    $('next-am').textContent = next.name.am;
+    $('next-en').textContent = next.name.en;
+    $('next-date').textContent = `${format(next.date, { locale: 'en' })} (${new Date(next.gregorian.year, next.gregorian.month - 1, next.gregorian.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`;
+
+    $('month-name').textContent = monthName(now.month);
+    const list = $('month-list');
+    const items = holidaysIn(now.year, now.month, { fasts: true });
+    list.replaceChildren(
+      ...(items.length
+        ? items.map((h) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="d">${h.date.day}</span><span><span lang="am">${h.name.am}</span><br><span class="muted">${h.name.en}${h.estimated ? ' · estimated' : ''}</span></span><span class="tag">${h.type === 'fast' ? 'fast' : h.public ? 'public' : 'feast'}</span>`;
+            return li;
+          })
+        : [Object.assign(document.createElement('li'), { className: 'muted', textContent: 'No holidays or fasts begin this month.' })]),
+    );
+  }
+
+  render();
+  setInterval(render, 20_000);
+</script>
+
+<style>
+  .date { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 600; }
+  .sub { font-size: 1.1rem; }
+  .geez { font-size: 1.4rem; color: var(--rubric); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 20px; align-items: start; }
+  .card { display: grid; gap: 10px; align-content: start; }
+  .label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .big { font-size: 2.4rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+  .clock .big { font-family: var(--ethiopic); }
+  .count .big { color: var(--accent-text); }
+  .name { font-size: 1.4rem; font-weight: 600; }
+  .note { font-size: 0.88rem; margin-top: 6px; }
+  .cal { grid-row: span 2; padding: 0; background: none; border: 0; box-shadow: none; }
+  .month { grid-column: span 2; }
+  #month-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  #month-list :global(li) { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+  #month-list :global(li:first-child) { border-top: 0; }
+  #month-list :global(.d) { font-size: 1.4rem; font-weight: 650; color: var(--accent-text); }
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .cal { grid-row: auto; grid-column: span 2; justify-self: center; }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .cal, .month { grid-column: auto; }
+  }
+</style>

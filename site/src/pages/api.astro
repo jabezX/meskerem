@@ -1,0 +1,222 @@
+---
+import Base from '../layouts/Base.astro';
+import * as M from 'meskerem';
+
+type Entry = { name: string; sig: string; about: string; ex?: string };
+const GROUPS: [string, Entry[]][] = [
+  ['Converting', [
+    { name: 'toEthiopian', sig: '(date: Date | GregorianDate) => EthiopianDate', about: 'A Gregorian date, or a JavaScript Date read in local time, as an Ethiopian date. Throws RangeError for an invalid date.', ex: `toEthiopian({ year: 2026, month: 12, day: 13 })` },
+    { name: 'toGregorian', sig: '(date: EthiopianDate) => GregorianDate', about: 'An Ethiopian date as a Gregorian date. Throws RangeError for an invalid date.', ex: `toGregorian({ year: 2019, month: 13, day: 6 })` },
+    { name: 'today', sig: '(options?: { timeZone?: string }) => EthiopianDate', about: "Today's Ethiopian date, in the device's time zone or the one given.", ex: `today({ timeZone: 'Africa/Addis_Ababa' })` },
+    { name: 'toJdn', sig: '(date: EthiopianDate) => number', about: 'The Julian Day Number of an Ethiopian date. All date maths goes through it.', ex: `toJdn({ year: 2019, month: 4, day: 4 })` },
+    { name: 'fromJdn', sig: '(jdn: number) => EthiopianDate', about: 'The Ethiopian date of a Julian Day Number.', ex: `fromJdn(2461388)` },
+    { name: 'gregorianToJdn', sig: '(date: GregorianDate) => number', about: 'The Julian Day Number of a Gregorian date.', ex: `gregorianToJdn({ year: 2026, month: 12, day: 13 })` },
+    { name: 'jdnToGregorian', sig: '(jdn: number) => GregorianDate', about: 'The Gregorian date of a Julian Day Number.', ex: `jdnToGregorian(2461388)` },
+  ]],
+  ['Calendar facts', [
+    { name: 'isLeapYear', sig: '(year: number) => boolean', about: 'Every fourth year, the one before the Gregorian leap year: Pagume then has 6 days.', ex: `[2018, 2019].map(isLeapYear)` },
+    { name: 'daysInMonth', sig: '(year: number, month: number) => number', about: 'Thirty for months 1–12; 5 or 6 for Pagume (month 13).', ex: `daysInMonth(2018, 13)` },
+    { name: 'isValid', sig: '(date: EthiopianDate) => boolean', about: 'Whether the date exists.', ex: `isValid({ year: 2018, month: 13, day: 6 })` },
+    { name: 'weekday', sig: '(date: EthiopianDate) => number', about: '0 for Sunday through 6 for Saturday.', ex: `weekday({ year: 2019, month: 4, day: 4 })` },
+    { name: 'monthName', sig: "(month: number, locale?: Locale, short?: boolean) => string", about: 'The name of a month, 1–13.', ex: `[monthName(4), monthName(4, 'en')]` },
+    { name: 'weekdayName', sig: "(weekday: number, locale?: Locale, short?: boolean) => string", about: 'The name of a weekday, 0 = Sunday.', ex: `[weekdayName(0), weekdayName(0, 'am', true)]` },
+    { name: 'LOCALES', sig: 'Record<Locale, LocaleText>', about: 'Month and weekday names, the era and the parts of the day, in Amharic and English.', ex: `LOCALES.am.era` },
+  ]],
+  ['Arithmetic', [
+    { name: 'addDays', sig: '(date: EthiopianDate, days: number) => EthiopianDate', about: 'Moves by days; negative goes back.', ex: `addDays({ year: 2019, month: 12, day: 30 }, 6)` },
+    { name: 'addMonths', sig: '(date: EthiopianDate, months: number) => EthiopianDate', about: 'Moves by months, 13 to a year, keeping the day where it exists and otherwise the last day of the month.', ex: `addMonths({ year: 2019, month: 12, day: 30 }, 1)` },
+    { name: 'addYears', sig: '(date: EthiopianDate, years: number) => EthiopianDate', about: 'Moves by years; Pagume 6 becomes Pagume 5 in a common year.', ex: `addYears({ year: 2019, month: 13, day: 6 }, 1)` },
+    { name: 'diffDays', sig: '(a: EthiopianDate, b: EthiopianDate) => number', about: 'Days from a to b.', ex: `diffDays({ year: 2019, month: 4, day: 4 }, { year: 2019, month: 4, day: 29 })` },
+    { name: 'compare', sig: '(a: EthiopianDate, b: EthiopianDate) => -1 | 0 | 1', about: 'For sorting.', ex: `compare({ year: 2019, month: 1, day: 1 }, { year: 2018, month: 13, day: 5 })` },
+  ]],
+  ['Writing and reading dates', [
+    { name: 'format', sig: '(date: EthiopianDate, options?: FormatOptions) => string', about: 'Styles full, long, medium (default) and short, or a pattern of d dd M MM MMM MMMM yyyy EEE EEEE G; text in single quotes is copied as is.', ex: `[format({ year: 2019, month: 4, day: 4 }, { style: 'full' }), format({ year: 2019, month: 4, day: 4 }, { locale: 'en', pattern: "EEE d MMM yyyy" })]` },
+    { name: 'parse', sig: '(text: string) => EthiopianDate | null', about: 'Reads a date a person typed: 4/4/2019, ፬/፬/፳፻፲፱, Tahsas 4, 2019, ታኅሣሥ 4 ቀን 2019, or anything format writes. Null when it is not a real date.', ex: `[parse('፬/፬/፳፻፲፱'), parse('31/1/2019')]` },
+    { name: 'toGeez', sig: '(n: number) => string', about: "Writes 1–99,999,999 in Ge'ez numerals.", ex: `[toGeez(2019), toGeez(1000000)]` },
+    { name: 'fromGeez', sig: '(s: string) => number | null', about: "Reads Ge'ez numerals written the standard way; anything else is null.", ex: `fromGeez('፳፻፲፱')` },
+  ]],
+  ['Ethiopian time', [
+    { name: 'toEthiopianTime', sig: '(hours: number, minutes: number) => EthiopianTime', about: 'A 24-hour time on the Ethiopian clock, which counts 12 hours from dawn and 12 from dusk.', ex: `toEthiopianTime(19, 30)` },
+    { name: 'fromEthiopianTime', sig: '(time: EthiopianTime) => { hours: number; minutes: number }', about: 'Back to a 24-hour time.', ex: `fromEthiopianTime({ hour: 1, minute: 30, period: 'evening' })` },
+    { name: 'formatTime', sig: '(time: Date | { hours: number; minutes: number }, options?: { locale?: Locale; numerals?: Numerals }) => string', about: 'The time as people say it. A Date is read in local time.', ex: `[formatTime({ hours: 9, minutes: 0 }), formatTime({ hours: 21, minutes: 15 }, { locale: 'en' })]` },
+  ]],
+  ['Holidays', [
+    { name: 'holidays', sig: '(year: number, filter?: HolidayFilter) => Holiday[]', about: 'Holidays of an Ethiopian year in date order. Public holidays by default; filter by public, traditions, or add fasts.', ex: `holidays(2019, { traditions: ['orthodox'] }).map((h) => h.name.en + ': ' + format(h.date, { locale: 'en' }))` },
+    { name: 'holidaysIn', sig: '(year: number, month: number, filter?: HolidayFilter) => Holiday[]', about: 'Holidays and fasts that begin in one month.', ex: `holidaysIn(2019, 4).map((h) => h.key)` },
+    { name: 'nextHoliday', sig: '(from: EthiopianDate, filter?: HolidayFilter) => Holiday', about: 'The next holiday on or after a date, looking into the following year if needed.', ex: `nextHoliday({ year: 2019, month: 13, day: 5 }).name` },
+    { name: 'nineveh', sig: '(year: number) => EthiopianDate', about: 'The start of the Fast of Nineveh, from which Bahire Hasab dates every moving feast and fast of the year.', ex: `nineveh(2019)` },
+  ]],
+];
+
+const TYPES: [string, string][] = [
+  ['EthiopianDate', '{ year: number; month: number; day: number }   // month 1–13, Pagume = 13'],
+  ['GregorianDate', '{ year: number; month: number; day: number }   // month 1–12'],
+  ['Locale', "'am' | 'en'"],
+  ['Numerals', "'latin' | 'geez'"],
+  ['DateStyle', "'full' | 'long' | 'medium' | 'short'"],
+  ['FormatOptions', '{ locale?: Locale; numerals?: Numerals; style?: DateStyle; pattern?: string }'],
+  ['LocaleText', '{ months; monthsShort; weekdays; weekdaysShort: string[]; era: string; periods: Record<Period, string> }'],
+  ['Period', "'morning' | 'afternoon' | 'evening' | 'night'"],
+  ['EthiopianTime', '{ hour: number; minute: number; period: Period }'],
+  ['Tradition', "'national' | 'orthodox' | 'muslim'"],
+  ['Holiday', "{ key; type: 'holiday' | 'fast'; name: { am; en }; date; gregorian; end?; tradition; public; estimated }"],
+  ['HolidayFilter', '{ public?: boolean; traditions?: Tradition[]; fasts?: boolean }'],
+];
+
+// Every example runs here, at build time, so the output shown is the library's own.
+const run = (code: string) => {
+  const value = new Function(...Object.keys(M), `return (${code});`)(...Object.values(M));
+  return JSON.stringify(value, null, Array.isArray(value) && value.length > 3 ? 1 : undefined)
+    .replace(/"(\w+)":/g, '$1: ')
+    .replace(/\n\s*/g, '\n  ')
+    .replace(/,(?=\S)/g, ', ');
+};
+const slug = (s: string) => s.toLowerCase().replace(/\W+/g, '-');
+---
+<Base title="API" description="Every function in Meskerem, with its signature and a live example.">
+  <header class="page-head">
+    <p class="eyebrow">API reference</p>
+    <h1>API</h1>
+    <p>Everything is a plain function over plain objects; import only what you use. Each example below ran when this page was built, and you can run your own in the box.</p>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="On this page">
+      {GROUPS.map(([group, entries]) => (
+        <div>
+          <a class="g" href={`#${slug(group)}`}>{group}</a>
+          {entries.map((e) => <a href={`#${e.name}`}><code>{e.name}</code></a>)}
+        </div>
+      ))}
+      <div><a class="g" href="#types">Types</a><a class="g" href="#elements">Elements</a></div>
+    </nav>
+
+    <div class="content">
+      <section class="card repl" aria-labelledby="repl-h">
+        <h2 id="repl-h" class="label">Try it</h2>
+        <label class="sr" for="code">Code to run</label>
+        <textarea id="code" spellcheck="false" rows="2">{"format(addDays(today(), 100), { style: 'full' })"}</textarea>
+        <div class="repl-bar">
+          <button class="btn primary" type="button" id="run">Run</button>
+          <span class="faint small">Every export is in scope. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs.</span>
+        </div>
+        <pre class="result" id="result" aria-live="polite"></pre>
+      </section>
+
+      {GROUPS.map(([group, entries]) => (
+        <section class="group" id={slug(group)}>
+          <h2>{group}</h2>
+          {entries.map((e) => (
+            <article class="entry" id={e.name}>
+              <h3><code>{e.name}</code></h3>
+              <p class="sig"><code>{e.sig}</code></p>
+              <p class="muted">{e.about}</p>
+              {e.ex && <pre><code>{e.ex}</code>{'\n'}<span class="o">{'// → ' + run(e.ex)}</span></pre>}
+            </article>
+          ))}
+        </section>
+      ))}
+
+      <section class="group" id="types">
+        <h2>Types</h2>
+        <div class="types">
+          {TYPES.map(([name, def]) => (
+            <div class="type"><code class="tn">{name}</code><code class="td">{def}</code></div>
+          ))}
+        </div>
+      </section>
+
+      <section class="group" id="elements">
+        <h2>Elements</h2>
+        <p class="muted">Import <code>meskerem/picker</code> once and both elements are defined.</p>
+        <article class="entry">
+          <h3><code>&lt;meskerem-calendar&gt;</code> and <code>&lt;meskerem-date-picker&gt;</code></h3>
+          <table class="attrs">
+            <tbody>
+              <tr><th scope="row"><code>value</code>, <code>min</code>, <code>max</code></th><td>ISO Gregorian dates, e.g. <code>2026-12-13</code></td></tr>
+              <tr><th scope="row"><code>locale</code></th><td><code>am</code> (default) or <code>en</code></td></tr>
+              <tr><th scope="row"><code>numerals</code></th><td><code>latin</code> or <code>geez</code>; Ge'ez by default in the Manuscript theme</td></tr>
+              <tr><th scope="row"><code>theme</code></th><td><code>auto</code> (default), <code>light</code>, <code>dark</code>, <code>manuscript</code></td></tr>
+              <tr><th scope="row"><code>week-start</code></th><td><code>monday</code> (default) or <code>sunday</code></td></tr>
+              <tr><th scope="row"><code>holidays</code></th><td><code>public</code> (default), <code>all</code> or <code>off</code></td></tr>
+              <tr><th scope="row"><code>show-gregorian</code></th><td>on by default; <code>"false"</code> hides the small Gregorian dates</td></tr>
+              <tr><th scope="row"><code>name</code>, <code>disabled</code></th><td>as on native inputs; both elements submit their value in forms</td></tr>
+              <tr><th scope="row"><code>required</code>, <code>label</code>, <code>placeholder</code></th><td>date field only; <code>label</code> names the text box for screen readers</td></tr>
+              <tr><th scope="row">Properties</th><td><code>value</code> (ISO string), <code>ethiopian</code> (EthiopianDate or null); the field adds <code>validity</code>, <code>checkValidity()</code>, <code>reportValidity()</code></td></tr>
+              <tr><th scope="row">Events</th><td><code>change</code>, when a person picks or types a new date</td></tr>
+              <tr><th scope="row">Styling</th><td>CSS properties <code>--mk-accent</code>, <code>--mk-bg</code>, <code>--mk-text</code>, <code>--mk-surface</code>, <code>--mk-radius</code>, <code>--mk-font</code>, <code>--mk-cell-size</code>; parts <code>::part(day)</code>, <code>today</code>, <code>holiday</code>, <code>selected</code>, <code>disabled</code>, <code>header</code>, <code>footer</code>, <code>field</code>, <code>input</code>, <code>button</code>, <code>popover</code></td></tr>
+            </tbody>
+          </table>
+        </article>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import * as M from 'meskerem';
+
+  const code = document.getElementById('code') as HTMLTextAreaElement;
+  const result = document.getElementById('result')!;
+  function run() {
+    try {
+      const value = new Function(...Object.keys(M), `return (${code.value});`)(...Object.values(M));
+      result.textContent = JSON.stringify(value, null, 1) ?? String(value);
+      result.classList.remove('err');
+    } catch (e) {
+      result.textContent = String(e);
+      result.classList.add('err');
+    }
+  }
+  document.getElementById('run')!.addEventListener('click', run);
+  code.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      run();
+    }
+  });
+  run();
+</script>
+
+<style>
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; align-items: start; }
+  .toc { position: sticky; top: 20px; display: grid; gap: 18px; font-size: 0.88rem; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .toc div { display: grid; gap: 2px; }
+  .toc a { text-decoration: none; color: var(--muted); padding: 2px 0; }
+  .toc a:hover { color: var(--text); }
+  .toc a code { background: none; padding: 0; }
+  .toc .g { color: var(--text); font-weight: 600; }
+  .content { display: grid; gap: 56px; }
+  .label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .repl { display: grid; gap: 12px; }
+  textarea {
+    font: 0.92rem/1.6 var(--mono); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--paper); color: var(--text); resize: vertical; width: 100%;
+  }
+  .repl-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .small { font-size: 0.85rem; }
+  kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.8rem; }
+  .result { min-height: 3em; white-space: pre-wrap; }
+  .result.err { color: #f08a72; }
+  .group { display: grid; gap: 28px; scroll-margin-top: 20px; }
+  .group > h2 { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .entry { display: grid; gap: 10px; scroll-margin-top: 20px; }
+  .entry h3 code { background: none; padding: 0; font-size: 1.05rem; }
+  .sig code { background: none; padding: 0; color: var(--accent-text); font-size: 0.86rem; word-break: break-word; }
+  .entry pre { font-size: 0.86rem; white-space: pre-wrap; word-break: break-word; }
+  .types { display: grid; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .type { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 12px 16px; background: var(--paper); align-items: baseline; }
+  .type code { background: none; padding: 0; }
+  .tn { font-weight: 500; }
+  .td { color: var(--muted); font-size: 0.84rem; word-break: break-word; }
+  .attrs { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  .attrs th { text-align: left; font-weight: 400; white-space: nowrap; padding: 10px 20px 10px 0; vertical-align: top; }
+  .attrs td { padding: 10px 0; color: var(--muted); }
+  .attrs tr + tr > * { border-top: 1px solid var(--border); }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .toc { display: none; }
+    .type { grid-template-columns: 1fr; gap: 4px; }
+    .attrs th { white-space: normal; }
+  }
+</style>

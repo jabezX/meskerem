@@ -1,0 +1,237 @@
+---
+import Base from '../layouts/Base.astro';
+import { format, toEthiopian, formatTime, nextHoliday } from 'meskerem';
+
+const base = import.meta.env.BASE_URL;
+// Real output, worked out at build time, for the code sample.
+const sample = toEthiopian(new Date(2026, 11, 13));
+const out = {
+  full: format(sample, { style: 'full' }),
+  en: format(sample, { locale: 'en', style: 'long' }),
+  geez: format(sample, { numerals: 'geez' }),
+  time: formatTime({ hours: 9, minutes: 0 }),
+  next: nextHoliday(sample).name.en,
+};
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+const TABS = [
+  ['HTML', `<script type="module">import 'meskerem/picker';</script>
+
+<form>
+  <meskerem-date-picker name="date" required></meskerem-date-picker>
+</form>`],
+  ['React 19', `import 'meskerem/picker';
+
+export function Booking() {
+  return (
+    <meskerem-date-picker
+      name="date"
+      locale="en"
+      onchange={(e) => setDate(e.target.value)}
+    />
+  );
+}`],
+  ['Vue', `<script setup>
+import 'meskerem/picker';
+const date = ref('');
+</script>
+
+<template>
+  <meskerem-date-picker :value="date" @change="date = $event.target.value" />
+</template>`],
+  ['Svelte', `<script>
+  import 'meskerem/picker';
+  let date = $state('');
+</script>
+
+<meskerem-date-picker value={date} onchange={(e) => (date = e.target.value)} />`],
+];
+---
+<Base title="Meskerem">
+  <section class="hero">
+    <div class="pitch">
+      <p class="eyebrow">Open source · MIT</p>
+      <h1>The Ethiopian calendar, <span class="hl">done properly.</span></h1>
+      <p class="am" lang="am">የኢትዮጵያ የቀን አቆጣጠር ለድር</p>
+      <p class="lead">
+        Dates that read right in Amharic and English, Ge'ez numerals, the Ethiopian clock, holidays worked out with
+        Bahire Hasab, and a date picker anyone can use: by mouse, keyboard or screen reader, in any framework.
+      </p>
+      <div class="install">
+        <code>npm install meskerem</code>
+        <button class="copy" type="button" data-copy="npm install meskerem">Copy</button>
+      </div>
+      <div class="ctas">
+        <a class="btn primary" href={`${base}playground/`}>Try the playground</a>
+        <a class="btn" href={`${base}api/`}>Read the API</a>
+      </div>
+    </div>
+    <div class="live">
+      <meskerem-calendar></meskerem-calendar>
+      <p class="hint">Live. Try the arrow keys, Page Up and Down, and the <span lang="am">ዓ.ም</span> / G.C. switch.</p>
+    </div>
+  </section>
+
+  <section class="points" aria-label="Why Meskerem">
+    <div>
+      <span class="num serif" aria-hidden="true">፩</span>
+      <h3>Correct</h3>
+      <p class="muted">Checked against the platform's own Ethiopian calendar for every day from 1900 to 2100, both ways. Pagume, leap years and moving feasts included.</p>
+    </div>
+    <div>
+      <span class="num serif" aria-hidden="true">፪</span>
+      <h3>Small</h3>
+      <p class="muted">No dependencies. The core is under 5 kB gzipped and the picker under 15 kB, built on web standards that every modern browser ships.</p>
+    </div>
+    <div>
+      <span class="num serif" aria-hidden="true">፫</span>
+      <h3>Accessible</h3>
+      <p class="muted">Follows the WAI-ARIA date picker pattern, works in forms like a native input, and passes axe in every theme.</p>
+    </div>
+  </section>
+
+  <section class="manuscript">
+    <div class="ms-text">
+      <p class="eyebrow">Built-in theme</p>
+      <h2>Manuscript</h2>
+      <p class="muted">
+        Parchment, a double rule, Ge'ez numerals and Sundays and feast days in red, the way church calendars have
+        been written for centuries. One attribute: <code>theme="manuscript"</code>.
+      </p>
+      <div class="field-demo">
+        <meskerem-date-picker theme="manuscript" label="Feast day" value="2027-01-07"></meskerem-date-picker>
+        <p class="faint small">The date field takes typed dates too: <code>4/4/2019</code>, <code lang="am">፬/፬/፳፻፲፱</code> or <code>Tahsas 4, 2019</code>.</p>
+      </div>
+    </div>
+    <meskerem-calendar theme="manuscript" value="2027-01-07"></meskerem-calendar>
+  </section>
+
+  <section class="use">
+    <div class="use-head">
+      <h2>Use it anywhere</h2>
+      <p class="muted">Two custom elements. They submit the Gregorian ISO date, so your server needs no Ethiopian logic.</p>
+    </div>
+    <div class="tabs">
+      <div role="tablist" aria-label="Framework">
+        {TABS.map(([name], i) => (
+          <button role="tab" type="button" id={`tab-${i}`} aria-controls={`panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{name}</button>
+        ))}
+      </div>
+      {TABS.map(([, code], i) => (
+        <pre role="tabpanel" id={`panel-${i}`} aria-labelledby={`tab-${i}`} hidden={i !== 0} tabindex="0"><code>{code}</code></pre>
+      ))}
+    </div>
+  </section>
+
+  <section class="core">
+    <div class="use-head">
+      <h2>And the dates themselves</h2>
+      <p class="muted">Plain functions over plain <code>{'{ year, month, day }'}</code> objects. Every line below ran when this page was built.</p>
+    </div>
+    <pre><code set:html={[
+      `<span class="c">import</span> { toEthiopian, format, formatTime, nextHoliday } <span class="c">from</span> 'meskerem';`,
+      '',
+      `const today = toEthiopian(new Date(2026, 11, 13));`,
+      `format(today, { style: 'full' });               <span class="o">// ${esc(out.full)}</span>`,
+      `format(today, { locale: 'en', style: 'long' }); <span class="o">// ${esc(out.en)}</span>`,
+      `format(today, { numerals: 'geez' });            <span class="o">// ${esc(out.geez)}</span>`,
+      `formatTime({ hours: 9, minutes: 0 });           <span class="o">// ${esc(out.time)}</span>`,
+      `nextHoliday(today).name.en;                     <span class="o">// ${esc(out.next)}</span>`,
+    ].join('\n')} /></pre>
+  </section>
+</Base>
+
+<script>
+  import 'meskerem/picker';
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+      button.textContent = 'Copied';
+      setTimeout(() => (button.textContent = 'Copy'), 1500);
+    });
+  }
+
+  // Tabs, per the WAI-ARIA tabs pattern: arrow keys move between them.
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const show = (tab: HTMLButtonElement) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+    }
+    tab.focus();
+  };
+  for (const [i, tab] of tabs.entries()) {
+    tab.addEventListener('click', () => show(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (step) show(tabs[(i + step + tabs.length) % tabs.length]!);
+    });
+  }
+</script>
+
+<style>
+  .hero {
+    display: grid; grid-template-columns: 1.1fr auto; gap: 56px; align-items: center; padding: 72px 0 88px;
+  }
+  .pitch { display: grid; gap: 20px; }
+  .hl { color: var(--accent-text); }
+  .am { font-size: 1.35rem; color: var(--muted); }
+  .lead { font-size: 1.15rem; color: var(--muted); max-width: 560px; }
+  .install {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 380px;
+    padding: 6px 6px 6px 18px; border-radius: 14px; background: #17181c; color: #ececef;
+  }
+  .install code { background: none; padding: 0; font-size: 0.95rem; }
+  .install code::before { content: '$ '; color: #8a8b93; }
+  .copy {
+    height: 36px; padding: 0 14px; border-radius: 9px; border: 0; background: #2a2b33; color: #ececef;
+    font-size: 0.85rem; cursor: pointer;
+  }
+  .copy:hover { background: #363741; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .live { display: grid; gap: 14px; justify-items: center; }
+  .hint { font-size: 0.85rem; color: var(--faint); max-width: 300px; text-align: center; }
+
+  .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding-bottom: 96px; }
+  .points > div { display: grid; gap: 10px; align-content: start; padding: 28px; border-radius: 20px; background: var(--paper); border: 1px solid var(--border); }
+  .num { font-size: 1.7rem; color: var(--rubric); line-height: 1; }
+
+  .manuscript {
+    display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: center;
+    padding: 56px; margin-bottom: 96px; border-radius: 28px;
+    background: #efe3c8; color: #2a1d12;
+    border: 1px solid #c9b48e;
+  }
+  .manuscript .eyebrow { color: #8b2a1a; }
+  .manuscript h2 { font-family: var(--serif); font-size: 2.1rem; color: #8b2a1a; }
+  .manuscript .muted, .manuscript .faint { color: #5e4a33; }
+  .manuscript code { background: #e4d4b2; }
+  .ms-text { display: grid; gap: 16px; max-width: 460px; }
+  .field-demo { display: grid; gap: 10px; margin-top: 8px; }
+  .small { font-size: 0.85rem; }
+
+  .use, .core { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 80px; }
+  .use-head { display: grid; gap: 8px; }
+  [role='tablist'] { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+  [role='tab'] {
+    height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; background: none;
+    color: var(--muted); cursor: pointer; font-weight: 500;
+  }
+  [role='tab']:hover { background: var(--surface); }
+  [role='tab'][aria-selected='true'] { background: var(--paper); border-color: var(--border); color: var(--text); }
+
+  @media (max-width: 900px) {
+    .hero, .manuscript { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+    .live { justify-self: center; }
+    .manuscript meskerem-calendar { justify-self: center; }
+    .points { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .hero { padding: 40px 0 56px; gap: 40px; }
+    .manuscript { padding: 28px 20px; border-radius: 20px; }
+    .points { padding-bottom: 56px; }
+  }
+</style>

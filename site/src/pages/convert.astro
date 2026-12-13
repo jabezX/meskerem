@@ -1,0 +1,146 @@
+---
+import Base from '../layouts/Base.astro';
+import { LOCALES } from 'meskerem';
+---
+<Base title="Converter" description="Convert dates between the Ethiopian and Gregorian calendars, both ways.">
+  <header class="page-head">
+    <p class="eyebrow">Converter</p>
+    <h1>Ethiopian ↔ Gregorian</h1>
+    <p>Change either side and the other follows. The address bar keeps the date, so you can share the link.</p>
+  </header>
+
+  <div class="conv">
+    <section class="card side" aria-labelledby="eth-h">
+      <h2 id="eth-h" class="label">Ethiopian <span lang="am">(ዓ.ም.)</span></h2>
+      <div class="row">
+        <label class="field">Day <input id="e-day" type="number" min="1" max="30" inputmode="numeric" /></label>
+        <label class="field month">Month
+          <select id="e-month">
+            {LOCALES.en.months.map((m, i) => <option value={i + 1}>{LOCALES.am.months[i]} · {m}</option>)}
+          </select>
+        </label>
+        <label class="field">Year <input id="e-year" type="number" min="1" max="9999" inputmode="numeric" /></label>
+      </div>
+      <p class="error" id="e-error" role="alert"></p>
+    </section>
+
+    <span class="swap" aria-hidden="true">⇄</span>
+
+    <section class="card side" aria-labelledby="greg-h">
+      <h2 id="greg-h" class="label">Gregorian</h2>
+      <label class="field">Date <input id="g-date" type="date" /></label>
+      <p class="error" id="g-error" role="alert"></p>
+    </section>
+  </div>
+
+  <section class="card result" aria-live="polite">
+    <p class="r-am" lang="am" id="r-am">&nbsp;</p>
+    <p class="r-geez serif" lang="am" id="r-geez">&nbsp;</p>
+    <dl>
+      <div><dt>Ethiopian</dt><dd id="r-en"></dd></div>
+      <div><dt>Gregorian</dt><dd id="r-greg"></dd></div>
+      <div><dt>Leap year</dt><dd id="r-leap"></dd></div>
+    </dl>
+    <button class="btn" type="button" id="share">Copy link</button>
+  </section>
+</Base>
+
+<script>
+  import { format, isValid, isLeapYear, daysInMonth, toEthiopian, toGregorian, today, monthName, type EthiopianDate } from 'meskerem';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const eDay = $<HTMLInputElement>('e-day');
+  const eMonth = $<HTMLSelectElement>('e-month');
+  const eYear = $<HTMLInputElement>('e-year');
+  const gDate = $<HTMLInputElement>('g-date');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const isoOf = (e: EthiopianDate) => {
+    const g = toGregorian(e);
+    return `${String(g.year).padStart(4, '0')}-${pad(g.month)}-${pad(g.day)}`;
+  };
+
+  function show(e: EthiopianDate, from: 'e' | 'g' | 'url') {
+    if (from !== 'e') {
+      eDay.value = String(e.day);
+      eMonth.value = String(e.month);
+      eYear.value = String(e.year);
+    }
+    if (from !== 'g') gDate.value = isoOf(e);
+    $('e-error').textContent = '';
+    $('g-error').textContent = '';
+    const g = toGregorian(e);
+    $('r-am').textContent = format(e, { style: 'full' });
+    $('r-geez').textContent = format(e, { style: 'long', numerals: 'geez' });
+    $('r-en').textContent = format(e, { locale: 'en', style: 'full' });
+    $('r-greg').textContent = new Date(g.year, g.month - 1, g.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('r-leap').textContent = isLeapYear(e.year) ? `Yes: Pagume has 6 days in ${e.year}` : `No: Pagume has 5 days in ${e.year}`;
+    const url = new URL(location.href);
+    url.search = from === 'g' ? `?g=${isoOf(e)}` : `?e=${e.year}-${e.month}-${e.day}`;
+    history.replaceState(null, '', url);
+  }
+
+  function fromEthiopian() {
+    const e = { year: Number(eYear.value), month: Number(eMonth.value), day: Number(eDay.value) };
+    if (!eYear.value || !eDay.value) return;
+    if (isValid(e)) return show(e, 'e');
+    const max = e.year > 0 ? daysInMonth(e.year, e.month) : 0;
+    $('e-error').textContent = max ? `${monthName(e.month, 'en')} ${e.year} has ${max} days.` : 'Enter a year from 1.';
+  }
+
+  function fromGregorian() {
+    const [year, month, day] = gDate.value.split('-').map(Number);
+    if (!year || !month || !day) return;
+    try {
+      show(toEthiopian({ year, month, day }), 'g');
+    } catch {
+      $('g-error').textContent = 'That date is before the Ethiopian era began.';
+    }
+  }
+
+  for (const input of [eDay, eMonth, eYear]) input.addEventListener('input', fromEthiopian);
+  gDate.addEventListener('input', fromGregorian);
+  $('share').addEventListener('click', async (event) => {
+    await navigator.clipboard.writeText(location.href);
+    const button = event.currentTarget as HTMLButtonElement;
+    button.textContent = 'Copied';
+    setTimeout(() => (button.textContent = 'Copy link'), 1500);
+  });
+
+  // Start from the link, if it carries a date, else from today.
+  const params = new URLSearchParams(location.search);
+  const e = params.get('e')?.split('-').map(Number);
+  const g = params.get('g');
+  let start: EthiopianDate = today();
+  let from: 'e' | 'g' = 'e';
+  if (e?.length === 3 && isValid({ year: e[0]!, month: e[1]!, day: e[2]! })) start = { year: e[0]!, month: e[1]!, day: e[2]! };
+  else if (g && /^\d{4}-\d{2}-\d{2}$/.test(g)) {
+    const [year, month, day] = g.split('-').map(Number) as [number, number, number];
+    try { start = toEthiopian({ year, month, day }); from = 'g'; } catch { /* keep today */ }
+  }
+  show(start, 'url');
+  if (from === 'g') history.replaceState(null, '', `?g=${isoOf(start)}`);
+</script>
+
+<style>
+  .conv { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: stretch; }
+  .side { display: grid; gap: 18px; align-content: start; }
+  .label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .row { display: grid; grid-template-columns: 76px 1fr 96px; gap: 10px; }
+  .swap { align-self: center; font-size: 1.6rem; color: var(--faint); }
+  .error { color: #c2412d; font-size: 0.9rem; min-height: 1.4em; }
+  @media (prefers-color-scheme: dark) { .error { color: #f08a72; } }
+  .result { margin-top: 20px; display: grid; gap: 12px; justify-items: start; }
+  .r-am { font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 600; line-height: 1.2; }
+  .r-geez { font-size: 1.3rem; color: var(--rubric); }
+  dl { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 40px; margin: 8px 0; }
+  dt { font-size: 0.8rem; color: var(--faint); }
+  dd { margin: 0; font-weight: 500; }
+  @media (max-width: 800px) {
+    .conv { grid-template-columns: 1fr; }
+    .swap { justify-self: center; transform: rotate(90deg); }
+    dl { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 400px) {
+    .row { grid-template-columns: 64px 1fr 84px; gap: 8px; }
+  }
+</style>

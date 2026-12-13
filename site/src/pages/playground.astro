@@ -1,0 +1,153 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Playground" description="Try every attribute and theme of the Meskerem picker, and copy the HTML.">
+  <header class="page-head">
+    <p class="eyebrow">Playground</p>
+    <h1>Try every option</h1>
+    <p>Change a setting and the element updates. Copy the HTML when it looks right.</p>
+  </header>
+
+  <div class="play">
+    <form class="card controls" id="controls">
+      <fieldset class="seg">
+        <legend>Element</legend>
+        <label><input type="radio" name="element" value="meskerem-calendar" checked /> Calendar</label>
+        <label><input type="radio" name="element" value="meskerem-date-picker" /> Date field</label>
+      </fieldset>
+      <fieldset class="seg">
+        <legend>Theme</legend>
+        <label><input type="radio" name="theme" value="" checked /> Auto</label>
+        <label><input type="radio" name="theme" value="light" /> Light</label>
+        <label><input type="radio" name="theme" value="dark" /> Dark</label>
+        <label><input type="radio" name="theme" value="manuscript" /> Manuscript</label>
+      </fieldset>
+      <div class="two">
+        <label class="field">Language
+          <select name="locale"><option value="">Amharic</option><option value="en">English</option></select>
+        </label>
+        <label class="field">Numerals
+          <select name="numerals"><option value="">Default</option><option value="latin">1 2 3</option><option value="geez">፩ ፪ ፫</option></select>
+        </label>
+        <label class="field">Week starts
+          <select name="week-start"><option value="">Monday</option><option value="sunday">Sunday</option></select>
+        </label>
+        <label class="field">Holidays
+          <select name="holidays"><option value="">Days off</option><option value="all">All feasts</option><option value="off">None</option></select>
+        </label>
+        <label class="field">Value <input type="date" name="value" /></label>
+        <label class="field">Earliest (min) <input type="date" name="min" /></label>
+        <label class="field">Latest (max) <input type="date" name="max" /></label>
+        <label class="field picker-only">Label <input type="text" name="label" placeholder="ቀን" /></label>
+      </div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" name="hide-gregorian" /> Hide Gregorian dates</label>
+        <label class="check"><input type="checkbox" name="disabled" /> Disabled</label>
+        <label class="check picker-only"><input type="checkbox" name="required" /> Required</label>
+      </div>
+    </form>
+
+    <div class="stage">
+      <div class="preview" id="preview"></div>
+      <p class="faint out" aria-live="polite">value: <code id="value">""</code></p>
+    </div>
+  </div>
+
+  <section class="code">
+    <div class="code-head">
+      <h2>HTML</h2>
+      <button class="btn" type="button" id="copy">Copy</button>
+    </div>
+    <pre><code id="html"></code></pre>
+  </section>
+</Base>
+
+<script>
+  import 'meskerem/picker';
+
+  const form = document.getElementById('controls') as HTMLFormElement;
+  const preview = document.getElementById('preview')!;
+  const html = document.getElementById('html')!;
+  const shown = document.getElementById('value')!;
+
+  function attributes(): [string, string][] {
+    const data = new FormData(form);
+    const picker = data.get('element') === 'meskerem-date-picker';
+    const attrs: [string, string][] = [];
+    for (const name of ['theme', 'locale', 'numerals', 'week-start', 'holidays', 'value', 'min', 'max']) {
+      const v = String(data.get(name) ?? '');
+      if (v) attrs.push([name, v]);
+    }
+    if (picker && data.get('label')) attrs.push(['label', String(data.get('label'))]);
+    if (data.get('hide-gregorian')) attrs.push(['show-gregorian', 'false']);
+    if (data.get('disabled')) attrs.push(['disabled', '']);
+    if (picker && data.get('required')) attrs.push(['required', '']);
+    return attrs;
+  }
+
+  function render() {
+    const tag = String(new FormData(form).get('element'));
+    form.classList.toggle('is-picker', tag === 'meskerem-date-picker');
+    const attrs = attributes();
+    const el = document.createElement(tag);
+    for (const [k, v] of attrs) el.setAttribute(k, v);
+    el.addEventListener('change', () => (shown.textContent = JSON.stringify((el as HTMLInputElement).value)));
+    preview.className = `preview ${attrs.find(([k]) => k === 'theme')?.[1] ?? ''}`;
+    preview.replaceChildren(el);
+    shown.textContent = JSON.stringify((el as HTMLInputElement).value ?? '');
+    const list = attrs.map(([k, v]) => (v === '' ? ` ${k}` : ` ${k}="${v.replace(/"/g, '&quot;')}"`)).join('');
+    html.textContent = `<script type="module">import 'meskerem/picker';<\/script>\n\n<${tag}${list}></${tag}>`;
+  }
+
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+  document.getElementById('copy')!.addEventListener('click', async (event) => {
+    await navigator.clipboard.writeText(html.textContent!);
+    const button = event.currentTarget as HTMLButtonElement;
+    button.textContent = 'Copied';
+    setTimeout(() => (button.textContent = 'Copy'), 1500);
+  });
+  render();
+</script>
+
+<style>
+  .play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); gap: 20px; align-items: stretch; }
+  .controls { display: grid; gap: 20px; align-content: start; }
+  .controls:not(.is-picker) .picker-only { display: none; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; padding: 0; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg legend { width: 100%; }
+  .seg label {
+    position: relative; display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--paper); cursor: pointer; font-size: 0.92rem;
+  }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--text); color: var(--paper); border-color: var(--text); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .checks { display: grid; gap: 10px; }
+  .stage {
+    display: grid; place-items: center; gap: 14px; padding: 40px 20px; border-radius: 20px; min-height: 460px;
+    background: repeating-conic-gradient(var(--surface) 0 25%, transparent 0 50%) 0 0 / 24px 24px, var(--paper);
+    border: 1px solid var(--border); align-content: center;
+  }
+  .preview { display: grid; place-items: center; padding: 20px; border-radius: 16px; }
+  .preview.dark { background: #0d0e12; }
+  .out { font-size: 0.9rem; }
+  .code { margin-top: 28px; display: grid; gap: 12px; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; }
+  pre { white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 900px) {
+    .play { grid-template-columns: 1fr; }
+    .stage { min-height: 0; padding: 24px 8px; }
+  }
+  @media (max-width: 640px) {
+    /* The calendar is 330px wide: give the stage the full screen width */
+    .stage { padding: 20px 0; margin: 0 -16px; border-radius: 0; border-inline: 0; }
+    .preview { padding: 12px; }
+  }
+  @media (max-width: 400px) {
+    .two { grid-template-columns: 1fr; }
+  }
+</style>
