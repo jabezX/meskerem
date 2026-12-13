@@ -7,6 +7,8 @@ export interface LocaleText {
   weekdays: string[]; // Sunday first
   weekdaysShort: string[];
   era: string;
+  /** Parts of the day on the Ethiopian clock. */
+  periods: Record<'morning' | 'afternoon' | 'evening' | 'night', string>;
 }
 
 /** All the words Meskerem writes, one table per language. */
@@ -17,6 +19,7 @@ export const LOCALES: Record<Locale, LocaleText> = {
     weekdays: ['እሁድ', 'ሰኞ', 'ማክሰኞ', 'ረቡዕ', 'ሐሙስ', 'ዓርብ', 'ቅዳሜ'],
     weekdaysShort: ['እሁ', 'ሰኞ', 'ማክ', 'ረቡ', 'ሐሙ', 'ዓር', 'ቅዳ'],
     era: 'ዓ.ም.',
+    periods: { morning: 'ከጠዋቱ', afternoon: 'ከሰዓት በኋላ', evening: 'ከምሽቱ', night: 'ከሌሊቱ' },
   },
   en: {
     months: ['Meskerem', 'Tikimt', 'Hidar', 'Tahsas', 'Tir', 'Yekatit', 'Megabit', 'Miyazya', 'Ginbot', 'Sene', 'Hamle', 'Nehase', 'Pagume'],
@@ -24,6 +27,7 @@ export const LOCALES: Record<Locale, LocaleText> = {
     weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     era: 'E.C.',
+    periods: { morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening', night: 'at night' },
   },
 };
 
