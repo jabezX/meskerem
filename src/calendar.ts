@@ -83,3 +83,34 @@ export function toGregorian(date: EthiopianDate): GregorianDate {
 
 /** Day of the week, 0 = Sunday … 6 = Saturday, as in JavaScript. */
 export const weekday = (date: EthiopianDate): number => (toJdn(date) + 1) % 7;
+
+export const addDays = (date: EthiopianDate, days: number): EthiopianDate => fromJdn(toJdn(date) + days);
+
+/** Moves by whole months (13 a year). A day past the end of the target month becomes its last day. */
+export function addMonths(date: EthiopianDate, months: number): EthiopianDate {
+  const index = date.year * 13 + (date.month - 1) + months;
+  const year = Math.floor(index / 13);
+  const month = index - year * 13 + 1;
+  return { year, month, day: Math.min(date.day, daysInMonth(year, month)) };
+}
+
+export const addYears = (date: EthiopianDate, years: number): EthiopianDate => addMonths(date, years * 13);
+
+/** Days from `a` to `b` (negative when `b` is earlier). */
+export const diffDays = (a: EthiopianDate, b: EthiopianDate): number => toJdn(b) - toJdn(a);
+
+export const compare = (a: EthiopianDate, b: EthiopianDate): -1 | 0 | 1 => Math.sign(toJdn(a) - toJdn(b)) as -1 | 0 | 1;
+
+/** Today's Ethiopian date, in local time unless a time zone such as `Africa/Addis_Ababa` is given. */
+export function today(options: { timeZone?: string } = {}): EthiopianDate {
+  const now = new Date();
+  if (!options.timeZone) return toEthiopian(now);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: options.timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return toEthiopian({ year: get('year'), month: get('month'), day: get('day') });
+}
